@@ -43,11 +43,16 @@
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);}
   textarea{resize:vertical;min-height:74px;}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  .chk{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch;}
+  @media(max-width:520px){.checks{grid-template-columns:1fr;}}
+  .chk{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:9px;
     padding:9px 11px;font-size:13px;cursor:pointer;background:#fff;}
   .chk input{width:auto;margin:0;}
   .chk:hover{border-color:#bcbcb6;}
+  .chk-text{flex:1;line-height:1.4;}
+  .chk .sub{display:block;color:#a3a39c;font-size:11px;font-weight:400;margin-top:3px;}
+  .addurl{background:#fff;border:1px dashed var(--line);border-radius:9px;padding:8px 12px;font-size:12.5px;color:var(--sub);cursor:pointer;font-family:inherit;margin-top:2px;}
+  .addurl:hover{border-color:#bcbcb6;}
   .single-chk{display:flex;align-items:center;gap:9px;font-size:13.5px;cursor:pointer;}
   .single-chk input{width:auto;}
   .sectionhead{font-size:13px;font-weight:700;margin:24px 0 14px;padding-bottom:8px;
@@ -77,7 +82,7 @@
 <body>
 <div class="wrap">
   <h1>REQUEST</h1>
-  <p class="lead">クリ室への制作依頼フォームです。必要な項目だけ表示されます。まず依頼の種別を選んでください。</p>
+  <p class="lead">クリ室への制作依頼フォームです。まず依頼の種別を選んでください。</p>
 
   <!-- 完了画面（送信後に表示） -->
   <div class="card done hidden" id="doneCard">
@@ -93,6 +98,23 @@
     <!-- 依頼者（手入力：v1。将来Googleログイン自動取得に置換） -->
     <div class="card">
       <p class="step-label">依頼者</p>
+      <div class="field">
+        <label class="fl">部署<span class="req">必須</span></label>
+        <select id="requesterDept">
+          <option value="">選択してください</option>
+          <option>BP</option>
+          <option>P</option>
+          <option>D</option>
+          <option>CCA</option>
+          <option>CA</option>
+          <option>ハピネス室</option>
+          <option>マリンチーム（Pやサービスなど全て含む）</option>
+          <option>MKT・広報</option>
+          <option>採用</option>
+          <option>CC</option>
+          <option>その他</option>
+        </select>
+      </div>
       <div class="two">
         <div class="field" style="margin:0">
           <label class="fl">お名前<span class="req">必須</span></label>
@@ -110,13 +132,13 @@
       <p class="step-label">STEP 1 ─ 依頼の種別</p>
       <div class="types">
         <button type="button" class="type-btn" data-type="新規" aria-pressed="false">
-          <span class="t">新規</span><span class="d">ゼロから制作</span>
+          <span class="t">新規</span><span class="d">クリエイティブプロセスを<br>始める</span>
         </button>
         <button type="button" class="type-btn" data-type="改訂" aria-pressed="false">
-          <span class="t">改訂</span><span class="d">既存物の修正・差替</span>
+          <span class="t">改訂</span><span class="d">既存の制作物の一部修正<br>画像差し替えのみの場合</span>
         </button>
         <button type="button" class="type-btn" data-type="相談" aria-pressed="false">
-          <span class="t">相談</span><span class="d">与件が未確定</span>
+          <span class="t">相談</span><span class="d">一旦話しながら考えたい方<br>制作依頼以外の方はこちら</span>
         </button>
       </div>
     </div>
@@ -126,13 +148,15 @@
       <div class="card hidden" id="detailCard">
         <p class="step-label">STEP 2 ─ 内容</p>
 
-        <!-- 共通 -->
+        <!-- 共通：案件名 -->
         <div class="field">
           <label class="fl">案件名<span class="req">必須</span></label>
           <input type="text" name="title" placeholder="例：6月◯◯フェア 集客バナー">
         </div>
-        <div class="field">
-          <label class="fl">対象部署・ブランド<span class="req">必須</span></label>
+
+        <!-- 対象ブランド・部署：新規・相談 -->
+        <div class="field" data-types="新規">
+          <label class="fl">対象ブランド・部署<span class="req">必須</span></label>
           <select name="brand">
             <option value="">選択してください</option>
             <option>CRAZY</option><option>CCA</option><option>CW</option><option>ANV</option>
@@ -144,102 +168,137 @@
           <p class="hint">保管先フォルダの振り分けに使います。</p>
         </div>
 
-        <!-- 制作物の種別（新規・改訂のみ／複数選択） -->
-        <div id="prodTypeField" class="field branch-seisaku">
+        <!-- 改訂元のデータ：改訂（URL欄を＋で追加可） -->
+        <div class="field" data-types="改訂">
+          <label class="fl">改訂元のデータ<span class="opt">任意</span></label>
+          <div id="srcUrls">
+            <input type="text" class="src-url" placeholder="ドライブフォルダのURLを記入" style="margin-bottom:8px">
+          </div>
+          <button type="button" class="addurl" id="addSrcUrl">＋ URLを追加</button>
+          <p class="hint">データの所在が不明な場合は画像を添付してください。</p>
+        </div>
+
+        <!-- 制作物の種別：新規 -->
+        <div id="prodTypeField" class="field" data-types="新規">
           <label class="fl">制作物の種別<span class="req">必須</span><span class="opt">複数選択可</span></label>
           <div class="checks" id="prodTypes">
-            <label class="chk"><input type="checkbox" value="企画から">企画から</label>
-            <label class="chk"><input type="checkbox" value="KV">KV</label>
-            <label class="chk"><input type="checkbox" value="スライド資料">スライド資料</label>
-            <label class="chk"><input type="checkbox" value="営業資料">営業資料</label>
-            <label class="chk"><input type="checkbox" value="バナー・SNS画像">バナー・SNS画像</label>
-            <label class="chk"><input type="checkbox" value="LP・WEBサイト">LP・WEBサイト</label>
-            <label class="chk"><input type="checkbox" value="チラシ・リーフレット">チラシ・リーフレット</label>
-            <label class="chk"><input type="checkbox" value="パネル・ポスター">パネル・ポスター</label>
-            <label class="chk"><input type="checkbox" value="案内看板・表札サイン">案内看板・表札サイン</label>
-            <label class="chk"><input type="checkbox" value="冊子(8ページ以上)">冊子(8ページ以上)</label>
-            <label class="chk"><input type="checkbox" value="ペーパーアイテム">ペーパーアイテム</label>
+            <label class="chk"><input type="checkbox" value="企画から一緒に"><span class="chk-text">企画から一緒に<span class="sub">コンセプト・ステートメントなどのコピーを含む</span></span></label>
+            <label class="chk"><input type="checkbox" value="KV・トンマナ"><span class="chk-text">KV・トンマナ<span class="sub">イベント・キャンペーンなど</span></span></label>
+            <label class="chk"><input type="checkbox" value="スライド"><span class="chk-text">スライド<span class="sub">営業・登壇・案内資料など</span></span></label>
+            <label class="chk"><input type="checkbox" value="バナー・SNS画像"><span class="chk-text">バナー・SNS画像<span class="sub">NEWS・マガジン・フィード投稿など</span></span></label>
+            <label class="chk"><input type="checkbox" value="LP・WEBサイト"><span class="chk-text">LP・WEBサイト<span class="sub">ディレクション、サイト内パーツ制作など</span></span></label>
+            <label class="chk"><input type="checkbox" value="チラシ・リーフレット"><span class="chk-text">チラシ・リーフレット<span class="sub">2ページまでのペラ・4ページまでの冊子</span></span></label>
+            <label class="chk"><input type="checkbox" value="パネル・ポスター"><span class="chk-text">パネル・ポスター<span class="sub">A3以上の印刷物</span></span></label>
+            <label class="chk"><input type="checkbox" value="看板・サイン"><span class="chk-text">看板・サイン<span class="sub">案内看板・表札・サイネージなど</span></span></label>
+            <label class="chk"><input type="checkbox" value="パンフレット"><span class="chk-text">パンフレット<span class="sub">6ページ以上の冊子</span></span></label>
+            <label class="chk"><input type="checkbox" value="ペーパーアイテム"><span class="chk-text">ペーパーアイテム<span class="sub">メニュー・席札・手紙・カードなど</span></span></label>
+            <label class="chk"><input type="checkbox" value="招待状・紙袋"><span class="chk-text">招待状・紙袋<span class="sub">製造に数ヶ月かかります</span></span></label>
+            <label class="chk"><input type="checkbox" value="その他"><span class="chk-text">その他<span class="sub">名入れ対応・足拭きマットなど</span></span></label>
           </div>
         </div>
 
-        <!-- 新規・改訂：与件整理＋制作内容 -->
-        <div class="branch-seisaku">
+        <!-- 与件整理：新規 -->
+        <div data-types="新規">
           <p class="sectionhead">与件整理</p>
           <div class="field">
-            <label class="fl">依頼の目的<span class="opt">任意</span></label>
-            <input type="text" name="purpose" placeholder="何のための企画／アイテムか">
+            <label class="fl">目的<span class="opt">任意</span></label>
+            <input type="text" name="purpose" placeholder="何のための企画・アイテムですか？">
           </div>
           <div class="field">
             <label class="fl">現状の課題<span class="opt">任意</span></label>
-            <textarea name="issue" placeholder="現在抱えている課題感や依頼背景"></textarea>
+            <textarea name="issue" placeholder="現在抱えている課題感や依頼背景はありますか？"></textarea>
           </div>
           <div class="field">
             <label class="fl">ターゲット<span class="opt">任意</span></label>
-            <textarea name="target" placeholder="ペルソナ像やインサイト"></textarea>
+            <textarea name="target" placeholder="ターゲットのペルソナ像やどんなインサイト（本音）を抱えているか教えてください"></textarea>
           </div>
           <div class="field">
             <label class="fl">依頼概要<span class="opt">任意</span></label>
-            <textarea name="overview" placeholder="イベントや制作したい内容の概要"></textarea>
+            <textarea name="overview" placeholder="イベントや制作物の内容について教えてください"></textarea>
           </div>
           <div class="field">
             <label class="fl">実施日・使用開始日<span class="opt">任意</span></label>
-            <input type="text" name="useDate" placeholder="例：7/20開催／8月初旬から使用">
+            <input type="text" name="useDate" placeholder="例：7/20開催・8月初旬から使用開始">
           </div>
           <div class="field">
             <label class="fl">使用場所・使用シーン<span class="opt">任意</span></label>
-            <input type="text" name="usePlace" placeholder="会場・時間帯・具体的なシーン">
+            <input type="text" name="usePlace" placeholder="例：IWAI・FDの途中で使用、MTで開催するイベント受付で配布">
           </div>
           <div class="field">
             <label class="fl">得たい成果<span class="opt">任意</span></label>
-            <textarea name="outcome" placeholder="定量的／定性的な成果"></textarea>
+            <textarea name="outcome" placeholder="定量的／定性的な成果はありますか？"></textarea>
           </div>
           <div class="field">
             <label class="fl">体験後や読後感の感情<span class="opt">任意</span></label>
-            <textarea name="afterFeeling" placeholder="ターゲットの心に残る感情・余韻"></textarea>
-          </div>
-          <div class="field">
-            <label class="single-chk"><input type="checkbox" id="prShared">広報に相談・共有済み</label>
+            <textarea name="afterFeeling" placeholder="ターゲットの心に残る感情や余韻は？"></textarea>
           </div>
           <div class="field">
             <label class="fl">予算感<span class="opt">任意</span></label>
-            <input type="text" name="budget" placeholder="制作・印刷・資材の費用感／未定">
+            <input type="text" name="budget" placeholder="例：印刷費6千円・立て看板購入費1万円など">
           </div>
-          <!-- 希望納期 -->
-          <div class="field">
-            <label class="fl">希望納期<span class="opt">任意</span></label>
-            <input type="date" name="deadline">
-            <p class="hint">「いつまでに必要か」をカレンダー日付で。最も抜けやすい項目です。</p>
-          </div>
+        </div>
 
+        <!-- 希望納期：新規・改訂 -->
+        <div class="field" data-types="新規,改訂">
+          <label class="fl">希望納期<span class="opt">任意</span></label>
+          <input type="date" name="deadline" onfocus="this.showPicker&&this.showPicker()" onclick="this.showPicker&&this.showPicker()">
+        </div>
+
+        <!-- 制作内容：新規 -->
+        <div data-types="新規">
           <p class="sectionhead">制作内容</p>
           <div class="field">
-            <label class="fl">原稿<span class="opt">任意</span></label>
-            <textarea name="manuscript" placeholder="掲載文言／使用素材（写真など）の共有URL"></textarea>
+            <label class="fl">制作物の内容・原稿（コピペできるように）<span class="opt">任意</span></label>
+            <textarea name="manuscript" placeholder="アウトプットの形状や種類・掲載文言・使用素材（写真など）の共有URL"></textarea>
+            <p class="hint">NEWSバナー・ストーリーズ・ハガキ両面・蛇腹冊子など、サイズ感や形状が分かるように記載してください。</p>
           </div>
           <div class="field">
             <label class="fl">プロトタイプ<span class="opt">任意</span></label>
-            <textarea name="prototype" placeholder="Canva/Figma/Keynote等のリンク。改訂はどこを更新するか指示。"></textarea>
+            <textarea name="prototype" placeholder="Canva・Figma・KeynoteなどのURLを共有、もしくは画像を添付してください"></textarea>
           </div>
           <div class="field">
             <label class="fl">参考・インスピレーション<span class="opt">任意</span></label>
             <textarea name="reference" placeholder="雰囲気・既存事例・NG例などの共有"></textarea>
           </div>
+        </div>
+
+        <!-- 原稿（コピペできるように）：改訂 -->
+        <div class="field" data-types="改訂">
+          <label class="fl">原稿（コピペできるように）<span class="opt">任意</span></label>
+          <textarea name="reviseManuscript" placeholder="変更したい箇所の文言・使用素材（写真など）の指示を記入"></textarea>
+        </div>
+
+        <!-- 参考画像を添付：新規・改訂 -->
+        <div class="field" data-types="新規,改訂">
+          <label class="fl">参考画像を添付<span class="opt">任意・最大10枚</span></label>
+          <input type="file" id="images" accept="image/*" multiple>
+          <p class="hint">参考画像やラフなど。送信時に自動で軽量化され、共有ページに表示されます。</p>
+          <div id="imgPreview" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+        </div>
+
+        <!-- 依頼意図・広報：新規 -->
+        <div data-types="新規">
           <div class="field">
             <label class="fl">依頼意図（想い・情熱）<span class="opt">任意</span></label>
-            <textarea name="intentSeisaku" placeholder="どうなったら理想か／なぜ依頼したか。優先順位に影響します。"></textarea>
+            <textarea name="intentSeisaku" placeholder="今回の制作物がどうなったら理想に近づくか、なぜ依頼をしたのかを教えてください。"></textarea>
+          </div>
+          <div class="field">
+            <label class="fl">企画について広報チームの確認状況<span class="opt">任意</span></label>
+            <select id="prStatus">
+              <option value="">選択してください</option>
+              <option>相談・共有済み</option>
+              <option>これから</option>
+              <option>必要なし</option>
+            </select>
           </div>
         </div>
 
         <!-- 相談 -->
-        <div class="branch-soudan">
+        <div data-types="相談">
           <p class="sectionhead">相談</p>
           <div class="field">
             <label class="fl">相談内容<span class="req">必須</span></label>
-            <textarea name="consultDetail" placeholder="ざっくりでOK。やりたいこと・困っていること。"></textarea>
-          </div>
-          <div class="field">
-            <label class="fl">依頼意図（想い・情熱）<span class="req">必須</span></label>
-            <textarea name="intentSoudan" placeholder="どうなったら理想か／なぜ依頼したか。"></textarea>
+            <textarea name="consultDetail" placeholder="ざっくりでOK。やりたいこと、困っていることなど相談したいことを記入してください"></textarea>
           </div>
         </div>
       </div>
@@ -257,8 +316,7 @@
 
   var typeBtns = document.querySelectorAll(".type-btn");
   var detailCard = document.getElementById("detailCard");
-  var seisakuBlocks = document.querySelectorAll(".branch-seisaku");
-  var soudanBlocks = document.querySelectorAll(".branch-soudan");
+  var branchEls = document.querySelectorAll("#detailCard [data-types]");
   var submitBtn = document.getElementById("submitBtn");
   var errBox = document.getElementById("errBox");
   var form = document.getElementById("form");
@@ -273,9 +331,10 @@
       current = btn.dataset.type;
       typeBtns.forEach(function(b){ b.setAttribute("aria-pressed", b===btn); });
       show(detailCard, true);
-      var isSoudan = (current === "相談");
-      seisakuBlocks.forEach(function(b){ show(b, !isSoudan); });
-      soudanBlocks.forEach(function(b){ show(b, isSoudan); });
+      branchEls.forEach(function(el){
+        var t = el.getAttribute("data-types").split(",");
+        show(el, t.indexOf(current) !== -1);
+      });
       submitBtn.disabled = false;
       errBox.classList.add("hidden");
       detailCard.scrollIntoView({behavior:"smooth", block:"start"});
@@ -291,10 +350,91 @@
     document.querySelectorAll("#prodTypes input:checked").forEach(function(c){ out.push(c.value); });
     return out;
   }
+  function collectSrcUrls(){
+    var out = [];
+    document.querySelectorAll("#srcUrls .src-url").forEach(function(i){ var v=i.value.trim(); if(v) out.push(v); });
+    return out;
+  }
   function showErr(msg){
     errBox.textContent = msg;
     errBox.classList.remove("hidden");
     errBox.scrollIntoView({behavior:"smooth", block:"center"});
+  }
+
+  // ===== 画像添付（送信時に共有ページへ埋め込み・自動軽量化） =====
+  var MAX_IMAGES = 10;
+  var imageData = [];
+  var imgInput = document.getElementById("images");
+  var imgPreview = document.getElementById("imgPreview");
+
+  function compressImage(file){
+    return new Promise(function(resolve){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var img = new Image();
+        img.onload = function(){
+          var max = 1600, w = img.width, h = img.height;
+          if (w > max || h > max){
+            if (w >= h){ h = Math.round(h * max / w); w = max; }
+            else { w = Math.round(w * max / h); h = max; }
+          }
+          var c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          try { resolve(c.toDataURL("image/jpeg", 0.72)); }
+          catch(e){ resolve(null); }
+        };
+        img.onerror = function(){ resolve(null); };
+        img.src = reader.result;
+      };
+      reader.onerror = function(){ resolve(null); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderImgPreview(){
+    if (!imgPreview) return;
+    imgPreview.innerHTML = "";
+    imageData.forEach(function(src, i){
+      var box = document.createElement("div");
+      box.style.cssText = "position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)";
+      var im = document.createElement("img");
+      im.src = src; im.style.cssText = "width:100%;height:100%;object-fit:cover";
+      var x = document.createElement("button");
+      x.type = "button"; x.textContent = "\u00d7";
+      x.style.cssText = "position:absolute;top:0;right:0;border:none;background:rgba(0,0,0,.6);color:#fff;width:18px;height:18px;line-height:18px;cursor:pointer;font-size:12px";
+      x.addEventListener("click", function(){ imageData.splice(i,1); renderImgPreview(); });
+      box.appendChild(im); box.appendChild(x);
+      imgPreview.appendChild(box);
+    });
+  }
+
+  if (imgInput){
+    imgInput.addEventListener("change", function(){
+      errBox.classList.add("hidden");
+      var files = Array.prototype.slice.call(imgInput.files);
+      var room = MAX_IMAGES - imageData.length;
+      if (room <= 0){ showErr("画像は最大" + MAX_IMAGES + "枚までです。"); imgInput.value=""; return; }
+      files = files.slice(0, room);
+      Promise.all(files.map(compressImage)).then(function(results){
+        results.forEach(function(d){ if (d) imageData.push(d); });
+        renderImgPreview();
+        imgInput.value = "";
+      });
+    });
+  }
+
+  // ===== 改訂元のデータ：URL欄を＋で追加 =====
+  var addSrcUrlBtn = document.getElementById("addSrcUrl");
+  if (addSrcUrlBtn){
+    addSrcUrlBtn.addEventListener("click", function(){
+      var i = document.createElement("input");
+      i.type = "text"; i.className = "src-url";
+      i.placeholder = "ドライブフォルダのURLを記入";
+      i.style.marginBottom = "8px";
+      document.getElementById("srcUrls").appendChild(i);
+      i.focus();
+    });
   }
 
   form.addEventListener("submit", function(e){
@@ -302,6 +442,7 @@
     if (sending) return;
     errBox.classList.add("hidden");
 
+    var dept = document.getElementById("requesterDept").value.trim();
     var name = document.getElementById("requesterName").value.trim();
     var email = document.getElementById("requesterEmail").value.trim();
     var title = val("title");
@@ -309,30 +450,37 @@
     var prodTypes = collectProdTypes();
 
     // 共通必須
+    if (!dept){ showErr("部署を選んでください。"); return; }
     if (!name || !email){ showErr("お名前とメールを入力してください。"); return; }
     if (!/.+@crazy\.co\.jp$/i.test(email)){ showErr("メールは @crazy.co.jp のアドレスを入力してください。"); return; }
     if (!current){ showErr("依頼の種別を選んでください。"); return; }
     if (!title){ showErr("案件名は必須です。"); return; }
-    if (!brand){ showErr("対象部署・ブランドを選んでください。"); return; }
+    // 対象ブランド・部署は新規のみ必須
+    if (current === "新規" && !brand){ showErr("対象ブランド・部署を選んでください。"); return; }
 
     var payload = {
       idempotencyKey: idemKey,
       category: current,
       title: title,
-      brand: brand,
+      requesterDept: dept,
       requesterName: name,
       requesterEmail: email
     };
+    if (current === "新規" && brand) payload.brand = brand;
 
     if (current === "相談"){
       var consult = val("consultDetail");
-      var intentS = val("intentSoudan");
       if (!consult){ showErr("相談内容は必須です。"); return; }
-      if (!intentS){ showErr("依頼意図は必須です。"); return; }
       payload.consultDetail = consult;
-      payload.intent = intentS;
+    } else if (current === "改訂"){
+      var srcUrls = collectSrcUrls();
+      if (srcUrls.length) payload.sourceUrls = srcUrls;
+      payload.deadline = val("deadline");
+      var rm = val("reviseManuscript");
+      if (rm) payload.reviseManuscript = rm;
+      if (imageData.length) payload.images = imageData;
     } else {
-      // 新規・改訂
+      // 新規
       if (prodTypes.length === 0){ showErr("制作物の種別を1つ以上選んでください。"); return; }
       payload.productTypes = prodTypes;
       payload.deadline = val("deadline");
@@ -349,7 +497,9 @@
       payload.prototype = val("prototype");
       payload.reference = val("reference");
       payload.intent = val("intentSeisaku");
-      if (document.getElementById("prShared").checked) payload.prShared = "はい";
+      var pr = document.getElementById("prStatus").value.trim();
+      if (pr) payload.prStatus = pr;
+      if (imageData.length) payload.images = imageData;
     }
 
     sending = true;
