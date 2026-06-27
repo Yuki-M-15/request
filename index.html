@@ -77,6 +77,36 @@
   .done a.notion{background:#f4f4f2;color:var(--ink);border:1px solid var(--line);}
   .done .again{margin-top:18px;background:none;border:none;color:var(--sub);font-size:12.5px;
     text-decoration:underline;cursor:pointer;font-family:inherit;}
+  /* 納期目安を確認ボタン */
+  .nd-btn{display:inline-flex;align-items:center;gap:5px;margin-top:8px;background:#eef3ff;
+    color:var(--blue);border:1px solid #d3e0fb;border-radius:8px;padding:8px 13px;
+    font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .nd-btn:hover{background:#e3ecfd;}
+  /* 納期目安モーダル */
+  .modal-overlay{position:fixed;inset:0;background:rgba(20,20,18,.55);display:flex;
+    align-items:center;justify-content:center;padding:20px;z-index:100;}
+  .modal-overlay.hidden{display:none;}
+  .modal{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:85vh;
+    overflow-y:auto;padding:26px 26px 22px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+  .modal-close{position:absolute;top:14px;right:14px;width:30px;height:30px;border:none;
+    background:#f0f0ed;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;color:var(--sub);}
+  .modal-close:hover{background:#e3e3df;}
+  .modal-title{font-size:18px;margin:0 0 8px;}
+  .modal-lead{font-size:12.5px;color:var(--sub);margin:0 0 16px;line-height:1.65;}
+  .nd-item{padding:13px 0;border-bottom:1px solid var(--line);}
+  .nd-item:last-child{border-bottom:none;}
+  .nd-name{font-size:14px;font-weight:700;}
+  .nd-period{font-size:13.5px;font-weight:700;color:var(--blue);margin-top:2px;}
+  .nd-note{font-size:12px;color:var(--sub);margin-top:4px;line-height:1.6;}
+  /* スケジュール感（マイルストーン） */
+  .ms-row{display:grid;grid-template-columns:150px 1fr 38px;gap:8px;margin-bottom:8px;align-items:center;}
+  .ms-del{border:1px solid var(--line);background:#fff;border-radius:8px;height:40px;
+    cursor:pointer;color:var(--sub);font-size:16px;line-height:1;padding:0;}
+  .ms-del:hover{border-color:#bcbcb6;}
+  @media(max-width:520px){
+    .ms-row{grid-template-columns:1fr 38px;}
+    .ms-row .ms-date{grid-column:1/-1;}
+  }
 </style>
 </head>
 <body>
@@ -236,12 +266,25 @@
             <label class="fl">予算感<span class="opt">任意</span></label>
             <input type="text" name="budget" placeholder="例：印刷費6千円、立て看板購入費1万円など">
           </div>
+          <div class="field">
+            <label class="fl">スケジュール感<span class="opt">任意</span></label>
+            <p class="hint" style="margin:0 0 8px">社内確認・印刷入稿・公開日など、決まっている日程やマイルストーンがあれば記入してください。</p>
+            <div id="msRows">
+              <div class="ms-row">
+                <input type="date" class="ms-date" onfocus="this.showPicker&&this.showPicker()" onclick="this.showPicker&&this.showPicker()">
+                <input type="text" class="ms-text" placeholder="内容 / 担当者">
+                <button type="button" class="ms-del" aria-label="この行を削除">×</button>
+              </div>
+            </div>
+            <button type="button" class="addurl" id="addMs">＋ マイルストーンを追加</button>
+          </div>
         </div>
 
         <!-- 希望納期：新規・改訂 -->
         <div class="field" data-types="新規,改訂">
           <label class="fl">希望納期<span class="opt">任意</span></label>
           <input type="date" name="deadline" onfocus="this.showPicker&&this.showPicker()" onclick="this.showPicker&&this.showPicker()">
+          <br><button type="button" class="nd-btn" id="ndOpen">📅 納期目安を確認する</button>
         </div>
 
         <!-- 制作内容：新規 -->
@@ -307,6 +350,72 @@
       <div class="err hidden" id="errBox"></div>
       <p class="flow">送信すると受付チャンネル #83_creative_クリ室依頼受付 に要約が投稿され、そのスレッドで進行します。</p>
     </form>
+  </div>
+</div>
+
+<!-- 納期目安モーダル（UIのみ・Notion非連携） -->
+<div class="modal-overlay hidden" id="ndModal" role="dialog" aria-modal="true" aria-labelledby="ndTitle">
+  <div class="modal">
+    <button type="button" class="modal-close" id="ndClose" aria-label="閉じる">×</button>
+    <h2 class="modal-title" id="ndTitle">納期目安表</h2>
+    <p class="modal-lead">必要な原稿が揃っている状態での制作着手から納品までの目安です。<br>納期短縮も可能なので、まずはスケジュールを組んだ上でご相談ください。</p>
+    <div class="nd-list">
+      <div class="nd-item">
+        <div class="nd-name">KV・トンマナ</div>
+        <div class="nd-period">2週間〜</div>
+        <div class="nd-note">小規模のイベントやキャンペーンの場合の目安です。展開物の作成は別途工数が必要になります。ロゴやトンマナの作成は企画内容によって変わります。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">スライド</div>
+        <div class="nd-period">2週間</div>
+        <div class="nd-note">ページ数や内容によって変わります。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">バナー・SNS画像</div>
+        <div class="nd-period">1週間</div>
+        <div class="nd-note">ビジュアル作成のみを想定しています。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">LP・WEBサイト</div>
+        <div class="nd-period">LP：3〜4週間／Webサイト：3ヶ月〜</div>
+        <div class="nd-note">LPの新規制作は開発期間を含みます。Webサイトはサイト規模によって変わります（3ヶ月を目安）。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">チラシ・リーフレット</div>
+        <div class="nd-period">1〜2週間（社外印刷 +1週間）</div>
+        <div class="nd-note">印刷コストを上げることで納期短縮が可能。加工や特殊印刷を行う場合、納期が伸びます。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">パネル・ポスター</div>
+        <div class="nd-period">1〜2週間（社外印刷 +1週間）</div>
+        <div class="nd-note">枚数や使用用途によって変わります。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">看板・サイン</div>
+        <div class="nd-period">1〜2週間（社外印刷 +1週間）</div>
+        <div class="nd-note">表札の場合、プレートや取り付け方法によって工期が必要です。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">パンフレット</div>
+        <div class="nd-period">2週間（社外印刷 +1週間）</div>
+        <div class="nd-note">ページ数や内容によって変わります。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">ペーパーアイテム</div>
+        <div class="nd-period">1〜2週間（色校正 +1週間、社外印刷 +1週間）</div>
+        <div class="nd-note">席札・ポップ・手紙・カードなどの簡易制作は1週間。メニュー表など先々の運用設計まで必要な場合は要相談。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">招待状・紙袋</div>
+        <div class="nd-period">2週間（色校正＆海外製造 +2ヶ月半〜3ヶ月）</div>
+        <div class="nd-note">国内製造の場合でも加工内容によって同等の期間が必要です。</div>
+      </div>
+      <div class="nd-item">
+        <div class="nd-name">その他</div>
+        <div class="nd-period">要確認</div>
+        <div class="nd-note">発注先に事前に、データ入稿後の納期目安を確認してください。</div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -437,6 +546,54 @@
     });
   }
 
+  // ===== 納期目安モーダル（UIのみ） =====
+  var ndModal = document.getElementById("ndModal");
+  var ndOpen = document.getElementById("ndOpen");
+  var ndClose = document.getElementById("ndClose");
+  function setNd(on){ show(ndModal, on); }
+  if (ndOpen) ndOpen.addEventListener("click", function(){ setNd(true); });
+  if (ndClose) ndClose.addEventListener("click", function(){ setNd(false); });
+  if (ndModal) ndModal.addEventListener("click", function(e){ if (e.target === ndModal) setNd(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && ndModal && !ndModal.classList.contains("hidden")) setNd(false);
+  });
+
+  // ===== スケジュール感（マイルストーン行の追加・削除・収集） =====
+  var msRows = document.getElementById("msRows");
+  var addMsBtn = document.getElementById("addMs");
+  if (addMsBtn && msRows){
+    addMsBtn.addEventListener("click", function(){
+      var row = document.createElement("div");
+      row.className = "ms-row";
+      row.innerHTML =
+        '<input type="date" class="ms-date" onfocus="this.showPicker&&this.showPicker()" onclick="this.showPicker&&this.showPicker()">' +
+        '<input type="text" class="ms-text" placeholder="内容 / 担当者">' +
+        '<button type="button" class="ms-del" aria-label="この行を削除">×</button>';
+      msRows.appendChild(row);
+    });
+    msRows.addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest(".ms-del") : null;
+      if (!btn) return;
+      var rows = msRows.querySelectorAll(".ms-row");
+      if (rows.length > 1){ btn.parentNode.remove(); }
+      else { // 最後の1行は消さずに中身だけクリア
+        var r = btn.parentNode;
+        r.querySelector(".ms-date").value = "";
+        r.querySelector(".ms-text").value = "";
+      }
+    });
+  }
+  function collectSchedule(){
+    var out = [];
+    document.querySelectorAll("#msRows .ms-row").forEach(function(r){
+      var d = (r.querySelector(".ms-date") || {}).value || "";
+      var t = (r.querySelector(".ms-text") || {}).value || "";
+      d = d.trim(); t = t.trim();
+      if (d || t) out.push({ date: d, text: t });
+    });
+    return out;
+  }
+
   form.addEventListener("submit", function(e){
     e.preventDefault();
     if (sending) return;
@@ -493,6 +650,8 @@
       payload.outcome = val("outcome");
       payload.afterFeeling = val("afterFeeling");
       payload.budget = val("budget");
+      var sched = collectSchedule();
+      if (sched.length) payload.schedule = sched;
       payload.manuscript = val("manuscript");
       payload.prototype = val("prototype");
       payload.reference = val("reference");
